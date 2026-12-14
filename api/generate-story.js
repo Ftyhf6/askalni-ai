@@ -35,16 +35,22 @@ export default async function handler(req, res) {
     const timeout = setTimeout(() => controller.abort(), 50000);
     let response;
     try {
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
-        })
+      const requestBody = JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
       });
+      // Retry temporary Google capacity errors without changing the user's request.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: requestBody
+        });
+        if (response.status !== 503 || attempt === 2) break;
+        await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
+      }
     } finally {
       clearTimeout(timeout);
     }
@@ -55,7 +61,8 @@ export default async function handler(req, res) {
     if (!response.ok) {
       console.error("Gemini API error:", response.status, raw.slice(0, 1000));
       const message = data?.error?.message || "";
-      if (response.status === 429) return res.status(429).json({ error: "وصل محرك القصة إلى حد الاستخدام المجاني مؤقتًا. انتظر ثم حاول مجددًا.", code: "FREE_QUOTA_EXCEEDED" });
+      if (response.status === 429) return res.status(429).json({ error: "وصل محرك القصة إلى حد الاستخدام المجاني مؤقتًا. انتظر تجدد الحصة ثم حاول مجددًا.", code: "FREE_QUOTA_EXCEEDED" });
+      if (response.status === 503) return res.status(503).json({ error: "خوادم Gemini مشغولة حاليًا. حاول بعد دقيقة أو دقيقتين؛ سيعيد التطبيق المحاولة تلقائيًا عند حدوث ضغط مؤقت.", code: "GEMINI_TEMPORARILY_BUSY" });
       if (response.status === 400 || response.status === 403) return res.status(502).json({ error: "رفض Gemini الطلب. تأكد من أن المفتاح صحيح وأن النموذج متاح في حسابك المجاني.", providerStatus: response.status });
       return res.status(502).json({ error: "تعذر تشغيل محرك القصة المجاني حاليًا.", providerStatus: response.status, details: message.slice(0, 180) });
     }
