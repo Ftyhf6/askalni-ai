@@ -261,7 +261,7 @@ export default function App() {
             <button disabled={freeVideoGenerating} onClick={createFreeVideo} className="mt-4 w-full rounded-2xl bg-emerald-400 px-5 py-3 font-bold text-slate-950 disabled:opacity-60">{freeVideoGenerating ? "⏳ جارٍ إنشاء المشاهد عبر Agnes..." : "🎥 إنشاء أول 3 مشاهد مجانًا"}</button>
             {freeVideoError && <div className="mt-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-200">{freeVideoError}</div>}
             {agnesSegments.length > 0 && <div className="mt-4 space-y-4">{agnesSegments.map((segment) => <div key={segment.index} className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950"><div className="p-3 text-sm font-bold">المشهد {segment.index}</div><video controls playsInline preload="metadata" src={segment.url} className="w-full" /><a href={segment.url} target="_blank" rel="noreferrer" className="block p-3 text-sm text-emerald-300 underline">فتح / حفظ المقطع</a></div>)}</div>}
-            <p className="mt-3 text-xs text-slate-500">يحتاج هذا المسار إلى ضبط AGNES_API_KEY في إعدادات Vercel قبل أن يعمل. روابط المزود قد تكون مؤقتة.</p>
+            <p className="mt-3 text-xs text-slate-500">تم العثور على إعداد مفتاح Agnes على الخادم. قد تتوقف الخدمة مؤقتًا عند بلوغ حدود الاستخدام المجاني، وروابط المقاطع قد تكون مؤقتة.</p>
           </article>
 
           <article className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5">
