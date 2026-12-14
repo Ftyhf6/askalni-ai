@@ -7,7 +7,9 @@ export default async function handler(req, res) {
     service: "askalni-ai",
     storyEngine: "gemini",
     storyEngineConfigured: Boolean(process.env.GEMINI_API_KEY),
-    videoEngineConfigured: Boolean(process.env.RUNWAYML_API_SECRET),
+    videoEngine: "agnes",
+    videoEngineConfigured: Boolean(process.env.AGNES_API_KEY),
+    runwayEngineConfigured: Boolean(process.env.RUNWAYML_API_SECRET),
     node: process.version
   });
 }
